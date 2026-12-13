@@ -22,14 +22,29 @@ jobs:
           node-version: 24
           cache: npm
 
-      - name: Abhängigkeiten installieren
+      - name: AbhÃ¤ngigkeiten installieren
         run: npm ci
 
-      - name: Typprüfung und Produktionsbuild
+      - name: TypprÃ¼fung und Produktionsbuild
         run: npm run build
 
-      - name: Chromium für Playwright installieren
+      - name: Chromium fÃ¼r Playwright installieren
         run: npx playwright install chromium
+
+      - name: Minecraft-Testressourcen vorbereiten
+        shell: pwsh
+        run: |
+          $manifest = Invoke-RestMethod "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json"
+          $version = $manifest.versions | Where-Object { $_.id -eq "26.3" } | Select-Object -First 1
+          if (!$version) { throw "Minecraft-Version 26.3 nicht gefunden" }
+          $metadata = Invoke-RestMethod $version.url
+          $jar = Join-Path $env:RUNNER_TEMP "26.3.jar"
+          Invoke-WebRequest $metadata.downloads.client.url -OutFile $jar
+          $hash = (Get-FileHash $jar -Algorithm SHA1).Hash
+          if ($hash -ne $metadata.downloads.client.sha1) {
+            throw "Minecraft SHA1 verification failed"
+          }
+          "REALTM_MINECRAFT_DIR=$jar" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Browser-Tests
         run: npx playwright test --reporter=line
@@ -38,7 +53,7 @@ jobs:
       - name: Portables Windows-Paket erstellen
         if: github.event_name == 'workflow_dispatch'
         run: node tools/package-windows.mjs
-      - name: Windows-Paket prüfen
+      - name: Windows-Paket prÃ¼fen
         if: github.event_name == 'workflow_dispatch'
         run: node tools/check-release.mjs
       - uses: actions/upload-artifact@v4
