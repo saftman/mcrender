@@ -1,0 +1,41 @@
+{
+  "name": "realtm-render-studio",
+  "version": "0.2.1",
+  "private": true,
+  "description": "Lokales Windows-Studio für Minecraft-Posen, Szenen und Thumbnails.",
+  "license": "GPL-3.0-or-later",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server.mjs",
+    "test": "playwright test"
+  },
+  "dependencies": {
+    "@types/three": "0.182.0",
+    "fflate": "^0.8.4",
+    "lucide-react": "^0.468.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "skinview-utils": "^0.7.1",
+    "skinview3d": "^3.4.2",
+    "three": "^0.182.0",
+    "zustand": "^5.0.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.57.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  },
+  "overrides": {
+    "skinview3d": {
+      "three": "$three",
+      "@types/three": "$@types/three"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+[package]
+name = "realtm-launcher"
+version = "0.2.1"
+edition = "2021"
+publish = false
+
+[profile.release]
+strip = true
+lto = true

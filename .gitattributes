@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.ttf binary
+*.woff2 binary
+*.zip binary
+*.jar binary
+*.exe binary
+
+package-lock.json -diff linguist-generated
+THIRD_PARTY_NOTICES.txt -diff linguist-documentation

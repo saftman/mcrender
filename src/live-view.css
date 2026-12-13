@@ -1,0 +1,8 @@
+.live-view-orientation{position:absolute;inset:8px 8px auto auto;z-index:2;display:grid;justify-items:end;gap:3px;pointer-events:none}
+.live-view-orientation svg{display:block;filter:drop-shadow(0 1px 3px #0009)}
+.live-view-orientation svg text{font:700 8px system-ui,sans-serif}
+.live-view-views{display:flex;padding:2px;gap:1px;border:1px solid #6f769060;border-radius:6px;background:#161923e8;pointer-events:auto}
+.live-view-views button{min-height:24px;padding:3px 6px;border:1px solid transparent;border-radius:4px;color:#e3e8f4;font-size:10px;font-weight:650}
+.live-view-views button:not(:disabled):hover,.live-view-views button[aria-pressed=true]{border-color:#a1acc280;background:#44506c;color:#fff}
+.live-view-views button:focus-visible{outline:2px solid #a8c9ff;outline-offset:1px}
+.live-view-views button:disabled{opacity:.55;cursor:default}

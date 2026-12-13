@@ -1,0 +1,90 @@
+import {test,expect,type Locator} from '@playwright/test'
+
+async function openStudio(page:import('@playwright/test').Page){
+ await page.goto('/')
+ await page.getByRole('button',{name:'Einstellungen'}).click()
+ await page.getByLabel(/Beta-Modus/).check()
+ await page.getByRole('button',{name:'Fertig'}).click()
+ await page.getByRole('button',{name:'Thumbnail-Modus'}).click()
+ const editor=page.getByRole('dialog',{name:'Thumbnail-Studio'})
+ await expect(editor.getByRole('button',{name:'Thumbnail-PNG'})).toBeEnabled({timeout:30000})
+ await expect(editor.getByRole('status')).toContainText('1920 × 1080',{timeout:30000})
+ return editor
+}
+const preview=(editor:Locator)=>editor.locator('canvas').evaluate(canvas=>canvas.toDataURL())
+async function slider(editor:Locator,name:RegExp,value:number){
+ const input=editor.getByRole('slider',{name})
+ await input.evaluate((element,next)=>{
+  const range=element as HTMLInputElement
+  const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')!.set!
+  setter.call(range,String(next))
+  range.dispatchEvent(new Event('input',{bubbles:true}))
+  range.dispatchEvent(new Event('change',{bubbles:true}))
+ },value)
+ await expect(input).toHaveValue(String(value))
+}
+
+test('Atmosphäre, Gefängnis-Welt und Film-Look verändern das Thumbnail',async({page})=>{
+ test.setTimeout(180000)
+ const editor=await openStudio(page)
+ await editor.getByRole('button',{name:'Gefängnis · Ausbruch',exact:true}).click()
+ await expect(editor.getByLabel('Hintergrundkulisse')).toHaveValue('Gefängnis')
+ await expect(editor.getByLabel('Hintergrundkulisse').locator('option',{hasText:'Gefängnis'})).toHaveCount(1)
+ await expect(editor.getByRole('status')).toContainText('1920 × 1080',{timeout:30000})
+ const before=await preview(editor)
+ await slider(editor,/^Nebel ·/,72)
+ await slider(editor,/^Partikel ·/,64)
+ await slider(editor,/^Bloom \/ Glow ·/,48)
+ await slider(editor,/^Vignette ·/,62)
+ await slider(editor,/^Tint ·/,40)
+ await slider(editor,/^Klarheit \/ Schärfe ·/,55)
+ await slider(editor,/^Lens Flare ·/,45)
+ await expect(editor.getByLabel('Tintfarbe')).toHaveValue('#ffb35c')
+ await expect(editor.getByLabel('Flare-Farbe')).toHaveValue('#ffe2a6')
+ await expect.poll(()=>preview(editor),{timeout:20000}).not.toBe(before)
+ await editor.getByRole('button',{name:'Nether-Glut',exact:true}).click()
+ await expect(editor.getByLabel('Strahlenfarbe')).toHaveValue('#ff8742')
+ await expect(editor.getByRole('slider',{name:/^Nebel ·/})).toHaveValue('54')
+ await slider(editor,/^Stärke ·/,77)
+ await expect(editor.getByRole('slider',{name:/^Stärke ·/})).toHaveValue('77')
+})
+
+test('Ebenen-Leuchten, Spiegeln, Mischmodus und Canvas-Handles funktionieren',async({page})=>{
+ test.setTimeout(180000)
+ const editor=await openStudio(page)
+ await editor.getByRole('button',{name:'Frost · Challenge',exact:true}).click()
+ await expect(editor.getByRole('button',{name:'Thumbnail-PNG'})).toBeEnabled({timeout:30000})
+ const before=await preview(editor)
+ await editor.getByRole('button',{name:'+ Text',exact:true}).click()
+ await editor.getByLabel('Titeltext').fill('ZEILE 1\nZEILE 2')
+ await expect(editor.getByLabel('Titeltext')).toHaveValue('ZEILE 1\nZEILE 2')
+ await editor.getByRole('button',{name:'Ebene spiegeln'}).click()
+ await expect(editor.getByRole('button',{name:'Ebene spiegeln'})).toHaveAttribute('aria-pressed','true')
+ await slider(editor,/^Leuchten ·/,66)
+ await expect(editor.getByRole('slider',{name:/^Leuchten ·/})).toHaveValue('66')
+ await editor.getByLabel('Mischmodus').selectOption('lighter')
+ await expect(editor.getByLabel('Mischmodus')).toHaveValue('lighter')
+ await slider(editor,/^Textschatten ·/,55)
+ await expect(editor.getByRole('slider',{name:/^Textschatten ·/})).toHaveValue('55')
+ await expect(editor.getByRole('button',{name:'Ebene drehen'})).toBeVisible()
+ await expect.poll(()=>preview(editor),{timeout:20000}).not.toBe(before)
+ const afterStyle=await preview(editor)
+
+ const rotate=await editor.getByRole('button',{name:'Ebene drehen'}).boundingBox()
+ expect(rotate).not.toBeNull()
+ await page.mouse.move(rotate!.x+rotate!.width/2,rotate!.y+rotate!.height/2)
+ await page.mouse.down()
+ await page.mouse.move(rotate!.x+rotate!.width/2+42,rotate!.y+rotate!.height/2+28,{steps:6})
+ await page.mouse.up()
+ await expect.poll(()=>preview(editor),{timeout:20000}).not.toBe(afterStyle)
+ const afterRotate=await preview(editor)
+
+ const canvas=editor.locator('canvas'),box=(await canvas.boundingBox())!
+ await page.mouse.move(box.x+box.width*.55,box.y+box.height*.55)
+ await page.mouse.wheel(0,-240)
+ await expect.poll(()=>preview(editor),{timeout:20000}).not.toBe(afterRotate)
+ const afterWheel=await preview(editor)
+ await page.keyboard.press('ArrowRight')
+ await page.keyboard.press('Shift+ArrowDown')
+ await expect.poll(()=>preview(editor),{timeout:20000}).not.toBe(afterWheel)
+})

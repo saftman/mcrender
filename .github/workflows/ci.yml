@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build und Playwright-Tests
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+
+      - name: Typprüfung und Produktionsbuild
+        run: npm run build
+
+      - name: Chromium für Playwright installieren
+        run: npx playwright install chromium
+
+      - name: Browser-Tests
+        run: npx playwright test --reporter=line
+        env:
+          REALTM_PORT: 47831
+      - name: Portables Windows-Paket erstellen
+        if: github.event_name == 'workflow_dispatch'
+        run: node tools/package-windows.mjs
+      - name: Windows-Paket prüfen
+        if: github.event_name == 'workflow_dispatch'
+        run: node tools/check-release.mjs
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch'
+        with:
+          name: realtm-windows-x64
+          path: |
+            release/*-Windows-x64.zip
+            release/*-Windows-x64.zip.sha256
+          if-no-files-found: error
+
+      - name: Fehlerberichte sichern
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            test-results/
+            qa-results/
+          retention-days: 7

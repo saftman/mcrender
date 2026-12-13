@@ -1,0 +1,14 @@
+node_modules/
+dist/
+test-results/
+playwright-report/
+.deps-previous/
+qa-results/
+release/
+.notes/
+
+.rust/
+launcher/target/
+
+.DS_Store
+Thumbs.db

@@ -1,0 +1,20 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 1
+
+# Der Quellcode und die Stylesheets im Projekt sind bewusst einrückungsarm
+# gehalten. Bitte nicht umformatieren, sonst wird jeder Diff unlesbar.
+[*.{ts,tsx,css,mjs}]
+indent_size = 1
+
+[*.{json,yml,yaml,md}]
+indent_size = 2
+
+[*.cmd]
+end_of_line = crlf
